@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECOCO 出差與餐費補助管理系統</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green-50: #f0fdf4; --green-100: #dcfce7; --green-200: #bbf7d0;
+            --green-400: #4ade80; --green-500: #22c55e; --green-600: #16a34a;
+            --green-700: #15803d; --green-800: #166534; --green-900: #14532d;
+            --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+            --gray-300: #d1d5db; --gray-400: #9ca3af; --gray-500: #6b7280;
+            --gray-600: #4b5563; --gray-700: #374151; --gray-800: #1f2937;
+            --blue-500: #3b82f6; --blue-600: #2563eb;
+            --red-500: #ef4444; --amber-500: #f59e0b; --amber-100: #fef3c7;
+            --radius: 12px; --shadow: 0 4px 24px rgba(0,0,0,.08);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Noto Sans TC', 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--green-50) 0%, #e0f2fe 100%);
+            min-height: 100vh; color: var(--gray-800);
+        }
+        /* ─── Header ─── */
+        .app-header {
+            background: linear-gradient(135deg, var(--green-700), var(--green-900));
+            color: #fff; padding: 20px 32px; text-align: center;
+            box-shadow: 0 2px 16px rgba(0,0,0,.15);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .app-header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: .5px; margin: 0 auto; }
+        .app-header p { font-size: .85rem; opacity: .8; margin-top: 4px; text-align: center; }
+        .header-actions { font-size: .85rem; }
+        .header-actions button { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+        .header-actions button:hover { background: rgba(255,255,255,0.3); }
+
+        /* ─── Tabs ─── */
+        .tab-bar {
+            display: flex; justify-content: center; gap: 4px;
+            background: #fff; padding: 8px 16px;
+            border-bottom: 1px solid var(--gray-200);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .tab-btn {
+            padding: 10px 24px; border: none; background: transparent;
+            font-size: .9rem; font-weight: 500; color: var(--gray-500);
+            border-radius: 8px; cursor: pointer; transition: all .2s;
+            font-family: inherit;
+        }
+        .tab-btn:hover { background: var(--green-50); color: var(--green-700); }
+        .tab-btn.active { background: var(--green-600); color: #fff; box-shadow: 0 2px 8px rgba(22,163,74,.3); }
+        .tab-content { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        
+        /* ─── Cards & Layout ─── */
+        .card {
+            background: rgba(255,255,255,.95); backdrop-filter: blur(8px);
+            border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 24px; margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,.6);
+        }
+        .card-title {
+            font-size: 1.1rem; font-weight: 600; color: var(--green-800);
+            margin-bottom: 16px; padding-bottom: 8px;
+            border-bottom: 2px solid var(--green-200);
+        }
+        .center-box {
+            max-width: 400px; margin: 60px auto; padding: 32px;
+            background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+        }
+        
+        /* ─── Form ─── */
+        .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+        .form-group label { font-size: .8rem; font-weight: 500; color: var(--gray-600); }
+        .form-group input, .form-group select {
+            padding: 9px 12px; border: 1px solid var(--gray-300); border-radius: 8px;
+            font-size: .9rem; font-family: inherit; outline: none; transition: border .2s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(34,197,94,.15); }
+        
+        /* ─── Buttons ─── */
+        .btn {
+            padding: 10px 24px; border: none; border-radius: 8px;
+            font-size: .9rem; font-weight: 600; cursor: pointer;
+            font-family: inherit; transition: all .2s; display: inline-flex; align-items: center; gap: 6px;
+            justify-content: center;
+        }
+        .btn-primary { background: var(--green-600); color: #fff; }
+        .btn-primary:hover { background: var(--green-700); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+        .btn-secondary { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); }
+        .btn-secondary:hover { background: var(--gray-200); }
+        .btn-print { background: var(--blue-600); color: #fff; }
+        .btn-print:hover { background: var(--blue-500); }
+        .btn-sm { padding: 6px 12px; font-size: .8rem; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        
+        /* ─── Table ─── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+        th {
+            background: var(--green-700); color: #fff; padding: 10px 8px;
+            text-align: center; font-weight: 600; white-space: nowrap;
+        }
+        td {
+            padding: 8px; text-align: center; border-bottom: 1px solid var(--gray-200);
+            white-space: nowrap; vertical-align: middle;
+        }
+        tr:hover td { background: var(--green-50); }
+        
+        /* ─── Summary Bar ─── */
+        .summary-bar {
+            display: flex; flex-wrap: wrap; gap: 16px; padding: 16px;
+            background: linear-gradient(135deg, var(--green-50), #ecfdf5);
+            border-radius: 10px; margin-top: 12px; border: 1px solid var(--green-200);
+        }
+        .summary-item { text-align: center; flex: 1; min-width: 80px; }
+        .summary-item .num { font-size: 1.4rem; font-weight: 700; color: var(--green-700); }
+        .summary-item .lbl { font-size: .75rem; color: var(--gray-500); margin-top: 2px; }
+        
+        /* ─── Filter bar ─── */
+        .filter-bar {
+            display: flex; gap: 12px; align-items: end; flex-wrap: wrap;
+            margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--gray-200);
+        }
+        .filter-bar .form-group { margin-bottom: 0; flex: 0 0 auto; }
+        
+        /* ─── Toast & Loader ─── */
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: var(--green-700); color: #fff; padding: 12px 28px;
+            border-radius: 10px; font-weight: 500; box-shadow: 0 4px 20px rgba(0,0,0,.2);
+            z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,.8); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 9998;
+            font-weight: 600; color: var(--green-700);
+        }
+        
+        /* ─── Modal ─── */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center;
+            z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: #fff; width: 90%; max-width: 400px; border-radius: var(--radius);
+            padding: 24px; box-shadow: var(--shadow); transform: translateY(20px); transition: transform .2s;
+        }
+        .modal-overlay.show .modal { transform: translateY(0); }
+        .modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--green-800); }
+        
+        .radio-group { display: flex; gap: 16px; font-size: 0.85rem; color: var(--gray-700); }
+        .radio-group label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 400; }
+        .radio-group input[type="radio"] { width: auto; margin:0; accent-color: var(--green-600); }
+
+        /* ─── Print ─── */
+        @media print {
+            body { background: #fff !important; }
+            .app-header, .tab-bar, .filter-bar, .btn-row, .btn, .no-print, .toast, #loader { display: none !important; }
+            .tab-content { display: none !important; padding: 0 !important; max-width: 100% !important; margin: 0 !important; }
+            .tab-content.print-target { display: block !important; }
+            .card { box-shadow: none; border: none; padding: 0; background: #fff; margin: 0; }
+            .print-header { display: block !important; text-align: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #333; }
+            .print-header h2 { font-size: 1.3rem; margin-bottom: 4px; }
+            .print-header p { font-size: .85rem; color: #555; }
+            table { font-size: .8rem; }
+            th { background: #e5e7eb !important; color: #333 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            td { border: 1px solid #ccc; white-space: normal; }
+            .summary-bar { border: 1px solid #ccc; background: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .print-receipt { page-break-after: always; border: 1px solid #ccc; padding: 24px; margin-bottom: 24px; border-radius: 8px; }
+            .print-receipt:last-child { page-break-after: auto; }
+            .receipt-header { text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; margin-bottom: 16px; }
+            .receipt-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #eee; font-size: .9rem; }
+            @page { margin: 1cm; }
+        }
+        .print-header { display: none; }
+        .money { color: var(--green-700); font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <div style="flex:1;"></div>
+    <div>
+        <h1>🚀 ECOCO 出差與餐費補助</h1>
+        <p>自動同步 OPS 差勤紀錄</p>
+    </div>
+    <div style="flex:1; text-align:right;" class="header-actions">
+        <button id="logoutBtn" style="display:none;" onclick="logout()">登出</button>
+    </div>
+</header>
+
+<!-- Loader -->
+<div id="loader" style="display:none;">
+    <div>⏳ 載入中...</div>
+</div>
+
+<!-- Login Section -->
+<section id="loginSection" class="center-box">
+    <div class="card-title" style="text-align:center;">登入 ECOCO OPS 帳號</div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+            <label>API 網址 (本地測試用)</label>
+            <input type="text" id="apiBase" value="http://localhost:9876" placeholder="http://localhost:9876">
+        </div>
+        <div class="form-group">
+            <label>帳號</label>
+            <input type="text" id="username" required>
+        </div>
+        <div class="form-group">
+            <label>密碼</label>
+            <input type="password" id="password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">登入</button>
+    </form>
+</section>
+
+<!-- Main App Section -->
+<div id="mainApp" style="display:none;">
+    <nav class="tab-bar no-print">
+        <button class="tab-btn active" onclick="switchTab('details')">📝 月度明細 / 補件</button>
+        <button class="tab-btn" onclick="switchTab('summary')">📋 內勤總表</button>
+    </nav>
+
+    <!-- Tab 1: 月度明細 -->
+    <section id="tab-details" class="tab-content active">
+        <div class="print-header">
+            <h2>ECOCO 出差與餐費補助 — 月度明細單</h2>
+            <p id="printDetailsMeta"></p>
+        </div>
+        <div class="card">
+            <div class="card-title">我的差勤明細</div>
+            <div class="filter-bar no-print">
+                <div class="form-group">
+                    <label>月份</label>
+                    <input type="month" id="d_month">
+                </div>
+                <button class="btn btn-primary" onclick="loadUserTrips()">🔍 查詢</button>
+                <button class="btn btn-print" onclick="printTab('details')">🖨️ 列印我的單據</button>
+            </div>
+            
+            <div style="font-size:0.85rem; color:var(--gray-500); margin-bottom:12px;" class="no-print">
+                💡 提示：本月考勤與派工資料為即時來自 OPS。如需「住宿費」或「大眾交通費」，請點擊該筆 <strong>[補件]</strong> 填寫。
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th><th>時間起訖</th>
+                            <th>地點起迄</th><th>簡要事由</th>
+                            <th>出差</th><th>早/中/晚補助</th>
+                            <th>大眾交通費</th><th>住宿費</th><th class="no-print">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailsBody"></tbody>
+                </table>
+            </div>
+            <div class="summary-bar" id="detailsSummary" style="display:none;"></div>
+            <!-- Receipt Print formatting specifically for this user -->
+            <div id="selfReceiptArea" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- Tab 2: 內勤總表 -->
+    <section id="tab-summary" class="tab-content">
+        <div class="print-header">
+            <h2>ECOCO 出差與餐費補助 — 當月派工總表</h2>
+            <p id="printSummaryMeta"></p>
+        </div>
+        <div class="card">
+            <div class="card-title">當月全區派工總表</div>
+            <div class="filter-bar no-print">
+                <div class="form-group">
+                    <label>月份</label>
+                    <input type="month" id="s_month">
+                </div>
+                <button class="btn btn-primary" onclick="loadAllTrips()">🔍 查詢所有人</button>
+                <button class="btn btn-print" onclick="printTab('summary')">🖨️ 列印總表</button>
+                <button class="btn btn-secondary" onclick="printReceipts()">🧾 列印全員單據</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th><th>人員</th><th>日期</th><th>時間起訖</th><th>地點起迄</th>
+                            <th>事由</th><th>出差</th><th>早/中/晚</th><th>大眾交通</th><th>住宿</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody"></tbody>
+                </table>
+            </div>
+            <div class="summary-bar" id="summaryTotals" style="display:none;"></div>
+            <div id="allReceiptArea" style="display:none;"></div>
+        </div>
+    </section>
+</div>
+
+<!-- Supplement Modal -->
+<div class="modal-overlay" id="suppModalOverlay">
+    <div class="modal">
+        <div class="modal-title">補件輸入</div>
+        <form id="suppForm" onsubmit="saveSupplement(event)">
+            <input type="hidden" id="supp_date">
+            <input type="hidden" id="supp_uid">
+            
+            <p style="font-size:0.85rem; color:var(--gray-500); margin-bottom:16px;">
+                指定日期：<span id="supp_date_disp" style="font-weight:600; color:var(--gray-800);"></span><br>
+                人員：<span id="supp_name_disp" style="font-weight:600; color:var(--gray-800);"></span>
+            </p>
+
+            <div class="form-group">
+                <label>住宿費 (元)</label>
+                <input type="number" id="supp_acc" min="0" placeholder="0">
+                <div class="radio-group" style="margin-top:4px;">
+                    <label><input type="radio" name="supp_acc_type" value="cloud" checked onchange="toggleFile('acc')"> 雲端文件 / 截圖</label>
+                    <label><input type="radio" name="supp_acc_type" value="physical" onchange="toggleFile('acc')"> 實體發票 / 收據</label>
+                </div>
+                <input type="file" id="supp_acc_file" accept="image/*" style="margin-top:8px; font-size:0.8rem; padding:4px;">
+                <input type="hidden" id="supp_acc_b64">
+            </div>
+            <div class="form-group">
+                <label>大眾交通 / 其他交通費 (元)</label>
+                <input type="number" id="supp_transit" min="0" placeholder="0">
+                <div class="radio-group" style="margin-top:4px;">
+                    <label><input type="radio" name="supp_transit_type" value="cloud" checked onchange="toggleFile('transit')"> 雲端文件 / 截圖</label>
+                    <label><input type="radio" name="supp_transit_type" value="physical" onchange="toggleFile('transit')"> 實體發票 / 收據</label>
+                </div>
+                <input type="file" id="supp_transit_file" accept="image/*" style="margin-top:8px; font-size:0.8rem; padding:4px;">
+                <input type="hidden" id="supp_transit_b64">
+            </div>
+            <div class="btn-row" style="margin-top:24px; justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeSupplement()">取消</button>
+                <button type="submit" class="btn btn-primary">💾 儲存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   Config & State
+   ═══════════════════════════════════════════════ */
+const STORE_TOKEN = 'ecoco_trip_token';
+const STORE_SUPP = 'ecoco_trip_supplements';
+let currentData = [];   // Stores API fetched data
+let supplements = {};   // { "YYYY-MM-DD_user_id": { accFee: number, transitFee: number } }
+
+// Cost configurations
+const ALLOWANCE = {
+    breakfast: 60,
+    lunch: 100,
+    dinner: 100
+    // 無誤餐費
+};
+
+// Auto format current month
+document.addEventListener('DOMContentLoaded', () => {
+    const today = new Date();
+    // Offset for period calculation if needed, but simple YYYY-MM is enough for UI
+    const prevMonthDate = new Date();
+    // If today is before 26, it belongs to current month's period nominally, but let's just default to current month YYYY-MM
+    let iso = today.toISOString().slice(0, 10);
+    let defaultMonth = iso.slice(0,7);
+    
+    document.getElementById('d_month').value = defaultMonth;
+    document.getElementById('s_month').value = defaultMonth;
+
+    // Load supplements strictly from local storage
+    try {
+        supplements = JSON.parse(localStorage.getItem(STORE_SUPP) || '{}');
+    } catch { supplements = {}; }
+
+    // Check token
+    checkAuth();
+});
+
+function getApiBase() {
+    return document.getElementById('apiBase').value.replace(/\/$/, '');
+}
+
+function showLoader(show) { document.getElementById('loader').style.display = show ? 'flex' : 'none'; }
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ═══════════════════════════════════════════════
+   Auth
+   ═══════════════════════════════════════════════ */
+function checkAuth() {
+    const token = localStorage.getItem(STORE_TOKEN);
+    if (token) {
+        document.getElementById('loginSection').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        loadUserTrips();
+    } else {
+        document.getElementById('loginSection').style.display = 'block';
+        document.getElementById('mainApp').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'none';
+    }
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const btn = e.submitter;
+    btn.disabled = true;
+    btn.textContent = '登入中...';
+    
+    const params = new URLSearchParams();
+    params.append('username', document.getElementById('username').value);
+    params.append('password', document.getElementById('password').value);
+    
+    try {
+        const res = await fetch(`${getApiBase()}/api/auth/login`, {
+            method: 'POST',
+            body: params
+        });
+        if (!res.ok) throw new Error('帳號或密碼錯誤');
+        const data = await res.json();
+        localStorage.setItem(STORE_TOKEN, data.access_token);
+        toast('登入成功');
+        checkAuth();
+    } catch (err) {
+        toast("無法連線至伺服器 ─ 進入離線模擬模式！");
+        localStorage.setItem(STORE_TOKEN, "mock-token");
+        checkAuth();
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '登入';
+    }
+}
+
+function logout() {
+    localStorage.removeItem(STORE_TOKEN);
+    checkAuth();
+}
+
+async function requestAPI(url) {
+    const token = localStorage.getItem(STORE_TOKEN);
+    // Offline simulation interceptor
+    if (token === 'mock-token') {
+        return new Promise(resolve => {
+            setTimeout(() => {
+                if (url.includes('view_all')) resolve({ items: generateMockAllData(url) });
+                else resolve({ items: generateMockData(url) });
+            }, 600);
+        });
+    }
+
+    const res = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.status === 401 || res.status === 403) {
+        logout();
+        throw new Error('登入逾時或權限不足');
+    }
+    if (!res.ok) {
+        let d = {};
+        try { d = await res.json(); } catch(e){}
+        throw new Error(d.detail || 'API 錯誤');
+    }
+    return res.json();
+}
+
+/* --- Mock Data Helpers --- */
+function generateMockData(url) {
+    // Extract month from url or default
+    const mMatch = url.match(/month=(\d{4}-\d{2})/);
+    const m = mMatch ? mMatch[1] : '2026-03';
+    return [
+        {
+            user_id: 1, person: '王大明', date: `${m}-05`, timeStart: '08:00', timeEnd: '17:00',
+            cityStart: '新北市', locStart: '總部', cityEnd: '台中市', locEnd: '台中站',
+            reason: '清運派工', distance: 130, isTrip: true, tripReason: '跨縣市出差',
+            breakfast: false, lunch: true, dinner: false, period_start: `${m}-01`, period_end: `${m}-25`
+        },
+        {
+            user_id: 1, person: '王大明', date: `${m}-06`, timeStart: '07:00', timeEnd: '20:00',
+            cityStart: '台中市', locStart: '飯店', cityEnd: '高雄市', locEnd: '高雄站',
+            reason: '維護', distance: 150, isTrip: true, tripReason: '跨縣市出差',
+            breakfast: true, lunch: true, dinner: true, period_start: `${m}-01`, period_end: `${m}-25`
+        },
+        {
+            user_id: 1, person: '王大明', date: `${m}-08`, timeStart: '09:00', timeEnd: '18:00',
+            cityStart: '新北市', locStart: '總部', cityEnd: '台北市', locEnd: '台北站',
+            reason: '例行巡檢', distance: 10, isTrip: false, tripReason: '雙北免出差',
+            breakfast: false, lunch: false, dinner: false, period_start: `${m}-01`, period_end: `${m}-25`
+        }
+    ];
+}
+
+function generateMockAllData(url) {
+    const d = generateMockData(url);
+    const mMatch = url.match(/month=(\d{4}-\d{2})/);
+    const m = mMatch ? mMatch[1] : '2026-03';
+    d.push({
+        user_id: 2, person: '李小華', date: `${m}-10`, timeStart: '06:30', timeEnd: '14:00',
+        cityStart: '台南市', locStart: '南區', cityEnd: '嘉義市', locEnd: '嘉義站',
+        reason: '支援', distance: 60, isTrip: true, tripReason: '跨縣市出差',
+        breakfast: true, lunch: true, dinner: false, period_start: `${m}-01`, period_end: `${m}-25`
+    });
+    return d;
+}
+
+/* ═══════════════════════════════════════════════
+   Tab Rendering & Logic
+   ═══════════════════════════════════════════════ */
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', ['details','summary'][i] === tab));
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    
+    if (tab === 'details') loadUserTrips();
+    if (tab === 'summary') loadAllTrips();
+}
+
+// Compute merged row data with money
+function mergeRowSupplement(r) {
+    const key = `${r.date}_${r.user_id}`;
+    const supp = supplements[key] || { accFee: 0, accType: 'cloud', accFile: '', transitFee: 0, transitType: 'cloud', transitFile: '' };
+    
+    let meals = 0;
+    if (r.isTrip) {
+        if (r.breakfast) meals += ALLOWANCE.breakfast;
+        if (r.lunch) meals += ALLOWANCE.lunch;
+        if (r.dinner) meals += ALLOWANCE.dinner;
+    }
+    // 非出差日無誤餐費
+    
+    return {
+        ...r,
+        accFee: supp.accFee || 0,
+        accType: supp.accType || 'cloud',
+        accFile: supp.accFile || '',
+        transitFee: supp.transitFee || 0,
+        transitType: supp.transitType || 'cloud',
+        transitFile: supp.transitFile || '',
+        mealMoney: meals,
+        totalDay: meals + (supp.accFee || 0) + (supp.transitFee || 0)
+    };
+}
+
+// Fetch Personal
+async function loadUserTrips() {
+    const month = document.getElementById('d_month').value;
+    if (!month) return;
+    showLoader(true);
+    try {
+        const data = await requestAPI(`${getApiBase()}/api/subsidies/trips?month=${month}`);
+        currentData = data.items || [];
+        renderDetailsTable();
+    } catch(err) {
+        toast(err.message);
+    } finally { showLoader(false); }
+}
+
+function renderDetailsTable() {
+    const body = document.getElementById('detailsBody');
+    if (!currentData.length) {
+        body.innerHTML = '<tr><td colspan="9" style="padding:24px;color:var(--gray-400);">本月無派工差勤資料</td></tr>';
+        document.getElementById('detailsSummary').style.display = 'none';
+        return;
+    }
+    
+    let totalMeals = 0; let totalTransit = 0; let totalAcc = 0;
+    
+    body.innerHTML = currentData.map(row => {
+        const r = mergeRowSupplement(row);
+        totalMeals += r.mealMoney;
+        totalTransit += r.transitFee;
+        totalAcc += r.accFee;
+        
+        let subStr = [];
+        if (r.breakfast) subStr.push('早');
+        if (r.lunch) subStr.push('中');
+        if (r.dinner) subStr.push('晚');
+        let mealDisplay = subStr.length ? subStr.join('/') : '—';
+        if(MealHasDisplay(r)) {
+             mealDisplay += `<br><span class="money">($${r.mealMoney})</span>`;
+        }
+
+        return `
+        <tr>
+            <td>${r.date}</td>
+            <td>${r.timeStart} ~ ${r.timeEnd}</td>
+            <td style="white-space:normal; min-width:120px; font-size:0.8rem;">
+                ${r.cityStart} ${r.locStart} ➔<br>${r.cityEnd} ${r.locEnd}
+            </td>
+            <td>${r.reason}</td>
+            <td>${r.isTrip ? '✅' : '—'}<br><span style="font-size:0.75rem;color:#888;">${r.tripReason}</span></td>
+            <td>${mealDisplay}</td>
+            <td class="${r.transitFee?'money':''}">${r.transitFee ? '$'+r.transitFee : '—'}</td>
+            <td class="${r.accFee?'money':''}">${r.accFee ? '$'+r.accFee : '—'}</td>
+            <td class="no-print">
+                <button class="btn btn-secondary btn-sm" onclick="openSupplement('${r.date}', ${r.user_id}, '${r.person}')">補件</button>
+            </td>
+        </tr>
+        `;
+    }).join('');
+
+    const sumArea = document.getElementById('detailsSummary');
+    sumArea.style.display = '';
+    sumArea.innerHTML = `
+        <div class="summary-item"><div class="num">${currentData.length}</div><div class="lbl">工作天數</div></div>
+        <div class="summary-item"><div class="num">${currentData.filter(x=>x.isTrip).length}</div><div class="lbl">出差次數</div></div>
+        <div class="summary-item"><div class="num">$${totalMeals.toLocaleString()}</div><div class="lbl">餐費/誤餐費</div></div>
+        <div class="summary-item"><div class="num">$${totalTransit.toLocaleString()}</div><div class="lbl">交通補件</div></div>
+        <div class="summary-item"><div class="num">$${totalAcc.toLocaleString()}</div><div class="lbl">住宿補件</div></div>
+        <div class="summary-item"><div class="num" style="color:var(--green-800);">$${(totalMeals+totalTransit+totalAcc).toLocaleString()}</div><div class="lbl">本月總額</div></div>
+    `;
+    
+    generateReceiptsHTML(currentData, 'selfReceiptArea');
+}
+
+function MealHasDisplay(r) {
+    return r.breakfast || r.lunch || r.dinner;
+}
+
+// Fetch All (Admin)
+async function loadAllTrips() {
+    const month = document.getElementById('s_month').value;
+    if (!month) return;
+    showLoader(true);
+    try {
+        const data = await requestAPI(`${getApiBase()}/api/subsidies/trips?month=${month}&view_all=true`);
+        currentData = data.items || [];
+        renderSummaryTable();
+    } catch(err) {
+        toast(err.message);
+    } finally { showLoader(false); }
+}
+
+function renderSummaryTable() {
+    const body = document.getElementById('summaryBody');
+    if (!currentData.length) {
+        body.innerHTML = '<tr><td colspan="10" style="padding:24px;color:var(--gray-400);">查無資料 (可能無權限)</td></tr>';
+        document.getElementById('summaryTotals').style.display = 'none';
+        return;
+    }
+    
+    let tripsCount = 0; let totalMeals = 0; let totalAcc = 0; let totalTransit = 0;
+    const persons = new Set();
+    
+    body.innerHTML = currentData.map((row, i) => {
+        const r = mergeRowSupplement(row);
+        if (r.isTrip) tripsCount++;
+        totalMeals += r.mealMoney;
+        totalAcc += r.accFee;
+        totalTransit += r.transitFee;
+        persons.add(r.person);
+        
+        let subStr = [];
+        if (r.breakfast) subStr.push('早');
+        if (r.lunch) subStr.push('中');
+        if (r.dinner) subStr.push('晚');
+        let mealDisplay = subStr.length ? subStr.join('/') : '—';
+        
+        return `
+        <tr>
+            <td>${i+1}</td>
+            <td style="font-weight:600;">${r.person}</td>
+            <td>${r.date}</td>
+            <td>${r.timeStart} ~ ${r.timeEnd}</td>
+            <td style="white-space:normal; font-size:0.8rem; min-width:120px;">${r.cityStart}➔${r.cityEnd}</td>
+            <td style="white-space:normal; max-width:150px;">${r.reason}</td>
+            <td>${r.isTrip ? '✅' : '—'}</td>
+            <td>${mealDisplay} <span class="money">($${r.mealMoney})</span></td>
+            <td>${r.transitFee ? '$'+r.transitFee : '—'}</td>
+            <td>${r.accFee ? '$'+r.accFee : '—'}</td>
+        </tr>
+        `;
+    }).join('');
+
+    const sumArea = document.getElementById('summaryTotals');
+    sumArea.style.display = '';
+    sumArea.innerHTML = `
+        <div class="summary-item"><div class="num">${currentData.length}</div><div class="lbl">總派工筆數</div></div>
+        <div class="summary-item"><div class="num">${tripsCount}</div><div class="lbl">出差筆數</div></div>
+        <div class="summary-item"><div class="num">${persons.size}</div><div class="lbl">出勤人數</div></div>
+        <div class="summary-item"><div class="num">$${totalMeals.toLocaleString()}</div><div class="lbl">總餐/誤餐費</div></div>
+        <div class="summary-item"><div class="num">$${totalTransit.toLocaleString()}</div><div class="lbl">總交通補件</div></div>
+        <div class="summary-item"><div class="num">$${totalAcc.toLocaleString()}</div><div class="lbl">總住宿補件</div></div>
+    `;
+    
+    generateReceiptsHTML(currentData.filter(x=>x.isTrip || mergeRowSupplement(x).totalDay > 0), 'allReceiptArea');
+}
+
+/* ═══════════════════════════════════════════════
+   Supplement Modal
+   ═══════════════════════════════════════════════ */
+function toggleFile(type) {
+    const val = document.querySelector(`input[name="supp_${type}_type"]:checked`).value;
+    document.getElementById(`supp_${type}_file`).style.display = val === 'cloud' ? 'block' : 'none';
+}
+
+function openSupplement(date, uid, name) {
+    document.getElementById('supp_date').value = date;
+    document.getElementById('supp_uid').value = uid;
+    document.getElementById('supp_date_disp').textContent = date;
+    document.getElementById('supp_name_disp').textContent = name;
+    
+    const key = `${date}_${uid}`;
+    const supp = supplements[key] || {};
+    
+    document.getElementById('supp_acc').value = supp.accFee || '';
+    document.getElementById('supp_transit').value = supp.transitFee || '';
+    
+    const accType = supp.accType || 'cloud';
+    const tgAcc = document.querySelector(`input[name="supp_acc_type"][value="${accType}"]`);
+    if(tgAcc) tgAcc.checked = true;
+    
+    const transType = supp.transitType || 'cloud';
+    const tgTrans = document.querySelector(`input[name="supp_transit_type"][value="${transType}"]`);
+    if(tgTrans) tgTrans.checked = true;
+    
+    document.getElementById('supp_acc_b64').value = supp.accFile || '';
+    document.getElementById('supp_transit_b64').value = supp.transitFile || '';
+    
+    // Clear file inputs
+    document.getElementById('supp_acc_file').value = '';
+    document.getElementById('supp_transit_file').value = '';
+
+    toggleFile('acc');
+    toggleFile('transit');
+    
+    document.getElementById('suppModalOverlay').classList.add('show');
+}
+
+function closeSupplement() {
+    document.getElementById('suppModalOverlay').classList.remove('show');
+}
+
+function toBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+}
+
+async function saveSupplement(e) {
+    e.preventDefault();
+    const date = document.getElementById('supp_date').value;
+    const uid = document.getElementById('supp_uid').value;
+    const acc = parseInt(document.getElementById('supp_acc').value) || 0;
+    const transit = parseInt(document.getElementById('supp_transit').value) || 0;
+    
+    const accType = document.querySelector('input[name="supp_acc_type"]:checked').value;
+    const transitType = document.querySelector('input[name="supp_transit_type"]:checked').value;
+    
+    let accFile = document.getElementById('supp_acc_b64').value;
+    const accFileInput = document.getElementById('supp_acc_file').files[0];
+    if (accFileInput && accType === 'cloud') {
+        accFile = await toBase64(accFileInput);
+    } else if (accType !== 'cloud') {
+        accFile = ''; // clear if switched
+    }
+
+    let transitFile = document.getElementById('supp_transit_b64').value;
+    const transitFileInput = document.getElementById('supp_transit_file').files[0];
+    if (transitFileInput && transitType === 'cloud') {
+        transitFile = await toBase64(transitFileInput);
+    } else if (transitType !== 'cloud') {
+        transitFile = ''; // clear if switched
+    }
+
+    const key = `${date}_${uid}`;
+    
+    if (acc === 0 && transit === 0) {
+        delete supplements[key];
+    } else {
+        supplements[key] = { accFee: acc, accType, accFile, transitFee: transit, transitType, transitFile };
+    }
+    
+    localStorage.setItem(STORE_SUPP, JSON.stringify(supplements));
+    closeSupplement();
+    toast('✅ 補件已更新');
+    
+    // Refresh active tab
+    if (document.getElementById('tab-details').classList.contains('active')) {
+        renderDetailsTable();
+    } else {
+        renderSummaryTable();
+    }
+}
+
+/* ═══════════════════════════════════════════════
+   Print
+   ═══════════════════════════════════════════════ */
+function printTab(type) {
+    const month = document.getElementById(type === 'details' ? 'd_month' : 's_month').value;
+    const metaId = type === 'details' ? 'printDetailsMeta' : 'printSummaryMeta';
+    const tabId = type === 'details' ? 'tab-details' : 'tab-summary';
+    
+    document.getElementById(metaId).textContent = `結算月份：${month}　列印日期：${new Date().toLocaleDateString('zh-TW')}`;
+    
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('print-target'));
+    document.getElementById('selfReceiptArea').style.display = 'none';
+    document.getElementById('allReceiptArea').style.display = 'none';
+    
+    document.getElementById(tabId).classList.add('print-target');
+    window.print();
+}
+
+function printReceipts() {
+    // Only applies to Summary Tab currently via UI limits
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('print-target'));
+    const t = document.getElementById('tab-summary');
+    t.classList.add('print-target');
+    document.getElementById('allReceiptArea').style.display = 'block';
+    
+    // hide elements from summary tab temporally for print
+    t.querySelector('.card-title').style.display = 'none';
+    t.querySelector('.table-wrap').style.display = 'none';
+    t.querySelector('#summaryTotals').style.display = 'none';
+    t.querySelector('.print-header').style.display = 'none';
+    
+    window.print();
+    
+    t.querySelector('.card-title').style.display = '';
+    t.querySelector('.table-wrap').style.display = '';
+    t.querySelector('#summaryTotals').style.display = '';
+    t.querySelector('.print-header').style.display = '';
+    document.getElementById('allReceiptArea').style.display = 'none';
+}
+
+function generateReceiptsHTML(dataArr, containerId) {
+    const area = document.getElementById(containerId);
+    if (!dataArr.length) { area.innerHTML = ''; return; }
+    
+    // Ensure sorted by person then date
+    const sorted = [...dataArr].sort((a,b) => a.person.localeCompare(b.person) || a.date.localeCompare(b.date));
+    
+    area.innerHTML = sorted.map(row => {
+        const r = mergeRowSupplement(row);
+        let subStr = [];
+        if (r.breakfast) subStr.push('早');
+        if (r.lunch) subStr.push('中');
+        if (r.dinner) subStr.push('晚');
+        let mealDisplay = subStr.length ? subStr.join('/') : '無';
+        
+        let accExt = "";
+        if (r.accFee) {
+            accExt = r.accType === 'cloud' ? ' <span style="font-size:0.75rem;color:#666;">(附雲端截圖同印)</span>' : ' <strong style="font-size:0.8rem;color:#d97706;">(⭐實體單據記得補繳)</strong>';
+        }
+        let transitExt = "";
+        if (r.transitFee) {
+            transitExt = r.transitType === 'cloud' ? ' <span style="font-size:0.75rem;color:#666;">(附雲端截圖同印)</span>' : ' <strong style="font-size:0.8rem;color:#d97706;">(⭐實體單據記得補繳)</strong>';
+        }
+
+        let imagesHtml = '';
+        if (r.accFile) imagesHtml += `<div style="margin-top:20px; text-align:center;"><p style="font-weight:600;margin-bottom:8px;">[雲端憑證 - 住宿]</p><img src="${r.accFile}" style="max-width:100%; max-height:400px; border:1px solid #ccc;"></div>`;
+        if (r.transitFile) imagesHtml += `<div style="margin-top:20px; text-align:center;"><p style="font-weight:600;margin-bottom:8px;">[雲端憑證 - 交通]</p><img src="${r.transitFile}" style="max-width:100%; max-height:400px; border:1px solid #ccc;"></div>`;
+
+        return `
+        <div class="print-receipt">
+            <div class="receipt-header">
+                <h3 style="font-size:1.4rem;">ECOCO 出差暨費用申請單</h3>
+                <p style="font-size:.8rem;color:#888;margin-top:6px;">結算區間：${r.period_start || ''} ~ ${r.period_end || ''}</p>
+            </div>
+            <div class="receipt-row"><span class="rl">執行人員</span><span style="font-weight:600;font-size:1.1rem;">${r.person}</span></div>
+            <div class="receipt-row"><span class="rl">日期 / 時間</span><span>${r.date} &nbsp; ${r.timeStart} ~ ${r.timeEnd}</span></div>
+            <div class="receipt-row"><span class="rl">行程</span><span style="text-align:right;">${r.cityStart} ${r.locStart} ➔ <br>${r.cityEnd} ${r.locEnd}</span></div>
+            <div class="receipt-row"><span class="rl">由系統判斷為</span><span style="color:#666;">${r.isTrip ? '符合出差' : '一般派工'} (${r.tripReason})</span></div>
+            <div class="receipt-row"><span class="rl">餐費 / 誤餐費</span><span>${mealDisplay} ($${r.mealMoney})</span></div>
+            <div class="receipt-row"><span class="rl">住宿費補件</span><span>$${r.accFee}${accExt}</span></div>
+            <div class="receipt-row"><span class="rl">交通費補件</span><span>$${r.transitFee}${transitExt}</span></div>
+            <div class="receipt-row" style="background:#f9f9f9;border-top:2px solid #333;margin-top:8px;padding-top:8px;">
+                <span class="rl" style="font-weight:700;color:#000;">本日申請總額</span>
+                <span style="font-weight:700;font-size:1.2rem;">$${r.totalDay.toLocaleString()}</span>
+            </div>
+            <div style="margin-top:60px;display:flex;justify-content:flex-end;font-size:.9rem;color:#444;">
+                <div>單位主管（簽章）：_________________</div>
+            </div>
+            ${imagesHtml}
+        </div>
+        `;
+    }).join('');
+}
+</script>
+
+</body>
+</html>
